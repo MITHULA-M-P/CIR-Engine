@@ -265,3 +265,14 @@ gold-profile test asserts on.
 
 See the main project README's "Frontend" section for the full feature breakdown and known
 limitations.
+#commands
+ 
+ py -m src.main --csv data/input/recruiter.csv --ats data/input/ats_blob.json --github-fixture data/input/github_profile.json --config config/default.json --out data/output/default_output.json
+
+ py -m src.main --csv data/input/recruiter.csv --ats data/input/ats_blob.json --github-fixture data/input/github_profile.json --config config/recruiter_view.json --out data/output/recruiter_view_output.json
+
+py -m src.main --csv data/input/recruiter.csv --ats data/input/ats_blob.json --github-fixture data/input/github_profile.json --config config/default.json --trust-report --out data/output/default_output_with_trust.json
+
+py -m unittest discover -s tests -v
+
+cd frontend && py -m http.server 8000
