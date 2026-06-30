@@ -1,0 +1,20 @@
+{
+  "candidate": {
+    "id": "ats_001",
+    "fullName": "Asha Verma",
+    "contact": {
+      "emailAddress": "asha.verma@example.com",
+      "mobile": "+919876543210"
+    },
+    "employer": "Globex Corp",
+    "role": "Backend Engineer II",
+    "skillset": ["Python", "Kafka", "SQL"],
+    "workHistory": [
+      {"employer": "Globex Corp", "role": "Backend Engineer II", "from": "Jun 2023", "to": "present"},
+      {"employer": "Initech", "role": "Software Engineer", "from": "2021-07", "to": "2023-05"}
+    ],
+    "schools": [
+      {"name": "NIT Trichy", "qualification": "B.Tech", "fieldOfStudy": "Computer Science", "gradYear": 2021}
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "profile": {
+    "login": "asha-verma-dev",
+    "name": "Asha Verma",
+    "bio": "Backend engineer. Distributed systems and event-driven architectures.",
+    "company": "@globex",
+    "html_url": "https://github.com/asha-verma-dev"
+  },
+  "repos": [
+    {"name": "fraud-detection-service", "language": "Python", "fork": false},
+    {"name": "kafka-event-pipeline", "language": "Python", "fork": false},
+    {"name": "redis-cache-layer", "language": "Go", "fork": false},
+    {"name": "old-fork-experiment", "language": "Python", "fork": true}
+  ]
+}

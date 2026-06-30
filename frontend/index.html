@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIRE — Candidate Identity Resolution Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F2F0E6;
+    --paper-raised:#FBFAF5;
+    --ink:#23282F;
+    --ink-soft:#5B6168;
+    --rule:#D9D3BF;
+    --verified:#0E6E5C;
+    --verified-bg:#E4F0EC;
+    --caution:#AD7A1E;
+    --caution-bg:#F4EBD8;
+    --conflict:#B23A34;
+    --conflict-bg:#F6E4E2;
+    --accent:#23282F;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    line-height:1.5;
+  }
+  h1,h2,h3{ font-family:'Source Serif 4',serif; font-weight:700; margin:0; }
+  .mono{ font-family:'IBM Plex Mono',monospace; }
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 28px 80px; }
+
+  header.hero{
+    border-bottom:1px solid var(--rule);
+    padding:40px 0 28px;
+    margin-bottom:32px;
+  }
+  header.hero .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+  }
+  header.hero h1{ font-size:34px; letter-spacing:-0.01em; }
+  header.hero p{ max-width:620px; color:var(--ink-soft); margin-top:10px; font-size:15px; }
+
+  .grid{ display:grid; grid-template-columns: 360px 1fr; gap:28px; align-items:start; }
+  @media (max-width:880px){ .grid{ grid-template-columns:1fr; } }
+
+  .panel{
+    background:var(--paper-raised);
+    border:1px solid var(--rule);
+    border-radius:2px;
+  }
+  .panel-header{
+    padding:14px 18px;
+    border-bottom:1px solid var(--rule);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .panel-header h2{ font-size:16px; }
+  .panel-body{ padding:18px; }
+
+  .source-card{
+    border:1px solid var(--rule);
+    border-radius:2px;
+    margin-bottom:14px;
+    padding:14px;
+    position:relative;
+  }
+  .source-card .label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:8px;
+  }
+  .dot{ width:7px; height:7px; border-radius:50%; background:var(--rule); display:inline-block; }
+  .dot.on{ background:var(--verified); }
+  .source-card input[type=file], .source-card input[type=text], .source-card textarea{
+    width:100%;
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    padding:7px 8px;
+    border:1px solid var(--rule);
+    background:#fff;
+    border-radius:2px;
+  }
+  .source-card textarea{ min-height:64px; resize:vertical; font-family:'IBM Plex Mono',monospace; font-size:12px; }
+  .source-card .hint{ font-size:11px; color:var(--ink-soft); margin-top:6px; }
+  .toggle-row{ display:flex; gap:6px; margin-bottom:8px; }
+  .toggle-row button{
+    flex:1; font-family:'IBM Plex Mono',monospace; font-size:11px; text-transform:uppercase;
+    letter-spacing:0.04em; padding:5px 6px; border:1px solid var(--rule); background:#fff; cursor:pointer; color:var(--ink-soft);
+  }
+  .toggle-row button.active{ background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  button.run{
+    width:100%;
+    background:var(--ink);
+    color:#fff;
+    border:none;
+    padding:13px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    cursor:pointer;
+    border-radius:2px;
+    margin-top:6px;
+  }
+  button.run:hover{ background:#000; }
+  button.run:disabled{ background:var(--rule); cursor:default; }
+
+  .tabs{ display:flex; gap:2px; border-bottom:1px solid var(--rule); margin-bottom:18px; position:sticky; top:0; background:var(--paper); z-index:10; padding-top:4px; }
+  .tabs button{
+    background:none; border:none; padding:10px 16px; font-family:'IBM Plex Mono',monospace;
+    font-size:12px; letter-spacing:0.05em; text-transform:uppercase; cursor:pointer; color:var(--ink-soft);
+    border-bottom:2px solid transparent; margin-bottom:-1px;
+  }
+  .tabs button.active{ color:var(--ink); border-bottom-color:var(--ink); }
+
+  .empty-state{ padding:60px 20px; text-align:center; color:var(--ink-soft); }
+  .empty-state .glyph{ font-size:32px; margin-bottom:10px; font-family:'Source Serif 4',serif; }
+
+  .candidate-card{ border:1px solid var(--rule); border-radius:2px; margin-bottom:24px; background:#fff; }
+  .candidate-card .cc-header{
+    padding:16px 20px; border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; align-items:flex-start;
+  }
+  .candidate-card .cc-header h3{ font-size:20px; }
+  .candidate-card .cc-header .cid{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); margin-top:3px;}
+  .seal{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:600; letter-spacing:0.06em;
+    border:2px solid var(--ink); padding:6px 10px; transform:rotate(-3deg); white-space:nowrap;
+  }
+  .seal .pct{ font-size:15px; }
+
+  .field-row{ display:grid; grid-template-columns: 150px 1fr 130px; gap:10px; padding:9px 20px; border-bottom:1px solid #EFEBDD; font-size:13px; align-items:center; }
+  .field-row:last-child{ border-bottom:none; }
+  .field-row .fname{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.04em;}
+  .field-row .fval{ word-break:break-word; }
+  .stamp{
+    font-family:'IBM Plex Mono',monospace; font-size:10px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase;
+    padding:3px 7px; border-radius:2px; text-align:center; white-space:nowrap;
+  }
+  .stamp.verified{ background:var(--verified-bg); color:var(--verified); border:1px solid var(--verified); }
+  .stamp.single{ background:var(--caution-bg); color:var(--caution); border:1px solid var(--caution); }
+  .stamp.conflict{ background:var(--conflict-bg); color:var(--conflict); border:1px solid var(--conflict); }
+  .stamp.none{ background:#F0EEE3; color:var(--ink-soft); border:1px solid var(--rule); }
+
+  .section-title{ font-family:'IBM Plex Mono',monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--ink-soft); padding:12px 20px 6px; }
+
+  .skill-pill-row{ padding:6px 20px 14px; display:flex; flex-wrap:wrap; gap:6px; }
+  .skill-pill{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; padding:4px 9px; border-radius:12px; border:1px solid var(--rule); background:var(--paper);
+  }
+  .skill-pill.verified{ border-color:var(--verified); color:var(--verified); background:var(--verified-bg); }
+  .skill-pill.single{ border-color:var(--caution); color:var(--caution); background:var(--caution-bg); }
+
+  table.prov-table{ width:100%; border-collapse:collapse; font-size:12px; }
+  table.prov-table th{ text-align:left; font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:0.05em; color:var(--ink-soft); padding:8px 20px; border-bottom:1px solid var(--rule); }
+  table.prov-table td{ padding:7px 20px; border-bottom:1px solid #EFEBDD; font-family:'IBM Plex Mono',monospace; font-size:11.5px; }
+
+  .conflict-banner{ margin:14px 20px; padding:10px 12px; background:var(--conflict-bg); border:1px solid var(--conflict); border-radius:2px; font-size:12.5px; color:#7a2924; }
+  .conflict-banner b{ color:var(--conflict); }
+
+  textarea.config-box{
+    width:100%; min-height:220px; font-family:'IBM Plex Mono',monospace; font-size:12px;
+    border:1px solid var(--rule); padding:12px; border-radius:2px; background:#fff;
+  }
+  pre.output-box{
+    background:#1B2027; color:#E8E6DC; padding:18px; border-radius:2px; overflow:auto; font-size:12px; font-family:'IBM Plex Mono',monospace; max-height:520px;
+  }
+  .apply-btn{ margin-top:10px; background:var(--ink); color:#fff; border:none; padding:9px 16px; font-family:'IBM Plex Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:0.05em; cursor:pointer; border-radius:2px;}
+  .footnote{ font-size:11.5px; color:var(--ink-soft); margin-top:10px; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  // Configure PDF.js worker
+  if(typeof pdfjsLib !== 'undefined') {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+</script>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">Multi-Source Candidate Data Transformer</div>
+    <h1>Candidate Identity Resolution Engine</h1>
+    <p>Upload a recruiter CSV, an ATS export, a GitHub profile, and a resume. Every value is treated as a claim — held with its source and confidence — until the resolver decides what's trustworthy enough to stamp. Nothing is invented; what isn't corroborated stays flagged.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- LEFT: input panel -->
+    <div class="panel">
+      <div class="panel-header"><h2>Sources</h2></div>
+      <div class="panel-body" id="sourcePanel">
+
+        <div class="source-card">
+          <div class="label"><span class="dot" id="dot-csv"></span>Recruiter CSV — structured</div>
+          <input type="file" id="file-csv" accept=".csv">
+          <div class="hint">name, email, phone, current_company, title</div>
+        </div>
+
+        <div class="source-card">
+          <div class="label"><span class="dot" id="dot-ats"></span>ATS JSON — semi-structured</div>
+          <input type="file" id="file-ats" accept=".json">
+          <div class="hint">candidate.fullName / contact.* / skillset / workHistory / schools</div>
+        </div>
+
+        <div class="source-card">
+          <div class="label"><span class="dot" id="dot-github"></span>GitHub — unstructured</div>
+          <div class="toggle-row">
+            <button id="gh-mode-fixture" class="active">Upload JSON</button>
+            <button id="gh-mode-live">Live username</button>
+          </div>
+          <div id="gh-fixture-input"><input type="file" id="file-github" accept=".json"></div>
+          <div id="gh-live-input" style="display:none"><input type="text" id="github-username" placeholder="e.g. octocat"></div>
+          <div class="hint">Public repos/languages become skill + project evidence</div>
+        </div>
+
+        <div class="source-card">
+          <div class="label"><span class="dot" id="dot-resume"></span>Resume — unstructured</div>
+          <div class="toggle-row">
+            <button id="resume-mode-text" class="active">Paste text</button>
+            <button id="resume-mode-pdf">Upload PDF</button>
+          </div>
+          <div id="resume-text-input">
+            <textarea id="resume-text" placeholder="Paste resume text here (skills + email/phone are extracted by keyword/regex match)"></textarea>
+          </div>
+          <div id="resume-pdf-input" style="display:none">
+            <input type="file" id="file-resume-pdf" accept=".pdf">
+            <div id="resume-pdf-status" class="hint" style="margin-top:6px;"></div>
+          </div>
+          <div class="hint">Skills, email &amp; phone are extracted by keyword/regex match</div>
+        </div>
+
+        <button class="run" id="runBtn">Run verification</button>
+        <div class="footnote">All parsing runs locally in your browser. Nothing is uploaded anywhere except an optional live GitHub API call.</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: results -->
+    <div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="profiles">Canonical Profiles</button>
+        <button class="tab-btn" data-tab="provenance">Provenance</button>
+        <button class="tab-btn" data-tab="config">Configurable Output</button>
+      </div>
+
+      <div id="tab-profiles">
+        <div class="empty-state" id="emptyState">
+          <div class="glyph">§</div>
+          Upload at least one structured and one unstructured source, then run verification.
+        </div>
+        <div id="profilesContainer"></div>
+      </div>
+
+      <div id="tab-provenance" style="display:none">
+        <div class="panel"><div class="panel-body" id="provenanceContainer">
+          <div class="empty-state">No profile resolved yet.</div>
+        </div></div>
+      </div>
+
+      <div id="tab-config" style="display:none">
+        <div class="panel"><div class="panel-body">
+          <div class="section-title" style="padding-left:0">Runtime output config — same engine, no code changes</div>
+          <textarea class="config-box" id="configBox"></textarea>
+          <button class="apply-btn" id="applyConfigBtn">Apply config</button>
+          <div class="footnote">Edit fields, add "from" remaps, toggle include_confidence / include_provenance, change on_missing (null | omit | error) — then reshape the same resolved candidates with zero pipeline changes.</div>
+          <pre class="output-box" id="configOutput" style="margin-top:16px;">Run verification first.</pre>
+        </div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   CIRE — client-side pipeline. Mirrors the Python architecture:
+   readers -> normalizer -> evidence_builder -> resolver -> (timeline analyzer)
+   -> verification_summary -> projector. All in-browser, no backend.
+   ========================================================================= */
+
+// ---------- utils: normalization ----------
+const SKILL_ALIASES = {
+  "js":"JavaScript","javascript":"JavaScript","ts":"TypeScript","typescript":"TypeScript",
+  "py":"Python","python":"Python","python3":"Python","java":"Java","golang":"Go","go":"Go",
+  "c++":"C++","cpp":"C++","c#":"C#","csharp":"C#","k8s":"Kubernetes","kubernetes":"Kubernetes",
+  "docker":"Docker","postgres":"PostgreSQL","postgresql":"PostgreSQL","mongo":"MongoDB","mongodb":"MongoDB",
+  "react":"React","reactjs":"React","react.js":"React","node":"Node.js","nodejs":"Node.js","node.js":"Node.js",
+  "ml":"Machine Learning","machine learning":"Machine Learning","ai":"Artificial Intelligence",
+  "aws":"AWS","amazon web services":"AWS","sql":"SQL","kafka":"Kafka","redis":"Redis","rabbitmq":"RabbitMQ"
+};
+function canonicalizeSkill(raw){
+  if(!raw) return null;
+  const key = raw.trim().toLowerCase();
+  if(!key) return null;
+  if(SKILL_ALIASES[key]) return SKILL_ALIASES[key];
+  return raw === raw.toUpperCase() ? raw.trim() : raw.trim().replace(/\w\S*/g, t => t[0].toUpperCase()+t.slice(1).toLowerCase());
+}
+const DEFAULT_COUNTRY_CODE = "91";
+function normalizePhone(raw){
+  if(!raw) return null;
+  let digits = raw.trim().replace(/[^\d+]/g,"");
+  if(!digits) return null;
+  if(digits.startsWith("+")){ digits = digits.slice(1); return /^\d{8,15}$/.test(digits) ? "+"+digits : null; }
+  if(digits.startsWith("00")){ digits = digits.slice(2); return /^\d{8,15}$/.test(digits) ? "+"+digits : null; }
+  if(/^\d{10}$/.test(digits)) return "+"+DEFAULT_COUNTRY_CODE+digits;
+  return null; // ambiguous -- refuse to guess
+}
+const MONTHS = {jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
+function normalizeDate(raw){
+  if(!raw) return null;
+  const s = raw.trim();
+  if(!s || ["present","current","ongoing","now"].includes(s.toLowerCase())) return null;
+  let m = s.match(/^(\d{4})-(\d{2})(-\d{2})?$/); if(m) return `${m[1]}-${m[2]}`;
+  m = s.match(/^([A-Za-z]{3,9})[,\s-]+(\d{4})$/); if(m){ const mon = MONTHS[m[1].slice(0,3).toLowerCase()]; if(mon) return `${m[2]}-${mon}`; }
+  m = s.match(/^(\d{4})$/); if(m) return `${m[1]}-01`;
+  m = s.match(/^(\d{1,2})[\/-](\d{4})$/); if(m && +m[1]>=1 && +m[1]<=12) return `${m[2]}-${String(+m[1]).padStart(2,'0')}`;
+  return null;
+}
+function normKey(s){ return s.trim().toLowerCase().split(/\s+/).join(" "); }
+
+// ---------- Observation factory ----------
+function obs(field, raw, source, recordId, method){
+  return { field, raw_value: raw, source, source_record_id: recordId || "r1", method: method || "direct", normalized_value: null };
+}
+function applyNormalizer(o){
+  let v = o.raw_value;
+  switch(o.field){
+    case "full_name": v = typeof v==="string"? v.trim() : v; break;
+    case "email": v = typeof v==="string"? v.trim().toLowerCase() : v; break;
+    case "phone": v = normalizePhone(v); break;
+    case "skill": v = canonicalizeSkill(v); break;
+    case "current_company": case "title": case "headline": case "github_url": case "project":
+      v = typeof v==="string"? v.trim() : v; break;
+    case "experience":
+      v = v ? { company:v.company, title:v.title, start: normalizeDate(v.start), end: normalizeDate(v.end), summary:v.summary } : v; break;
+    case "education":
+      v = v ? { institution:v.institution, degree:v.degree, field:v.field, end_year: v.end_year? parseInt(v.end_year)||null : null } : v; break;
+  }
+  o.normalized_value = v;
+  return o;
+}
+function obsValue(o){ return o.normalized_value !== null && o.normalized_value !== undefined ? o.normalized_value : o.raw_value; }
+
+// ---------- Readers ----------
+function readCSV(text){
+  const lines = text.split(/\r?\n/).filter(l=>l.trim().length);
+  if(!lines.length) return [];
+  const headers = lines[0].split(",").map(h=>h.trim());
+  const aliasMap = {name:"full_name",full_name:"full_name",candidate_name:"full_name",email:"email",email_address:"email",
+    phone:"phone",phone_number:"phone",mobile:"phone",current_company:"current_company",company:"current_company",
+    title:"title",current_title:"title",job_title:"title"};
+  const out = [];
+  for(let i=1;i<lines.length;i++){
+    const cells = lines[i].split(",").map(c=>c.trim());
+    const recordId = "csv_row_"+i;
+    headers.forEach((h,idx)=>{
+      const canon = aliasMap[h.toLowerCase()];
+      const val = cells[idx];
+      if(canon && val) out.push(obs(canon, val, "csv", recordId, "csv_column:"+h));
+    });
+  }
+  return out;
+}
+function readATS(json){
+  const cand = json && json.candidate;
+  if(!cand) return [];
+  const recordId = cand.id || "ats_record";
+  const out = [];
+  const add=(f,v,m)=>{ if(v!==undefined && v!==null && v!=="" && !(Array.isArray(v)&&!v.length)) out.push(obs(f,v,"ats",recordId,m)); };
+  add("full_name", cand.fullName, "ats_json:candidate.fullName");
+  add("email", cand.contact && cand.contact.emailAddress, "ats_json:candidate.contact.emailAddress");
+  add("phone", cand.contact && cand.contact.mobile, "ats_json:candidate.contact.mobile");
+  add("current_company", cand.employer, "ats_json:candidate.employer");
+  add("title", cand.role, "ats_json:candidate.role");
+  (cand.skillset||[]).forEach(s=>add("skill", s, "ats_json:candidate.skillset[]"));
+  (cand.workHistory||[]).forEach(j=>add("experience", {company:j.employer,title:j.role,start:j.from,end:j.to}, "ats_json:candidate.workHistory[]"));
+  (cand.schools||[]).forEach(sc=>add("education", {institution:sc.name,degree:sc.qualification,field:sc.fieldOfStudy,end_year:sc.gradYear}, "ats_json:candidate.schools[]"));
+  return out;
+}
+function readGitHubFromShape(profile, repos){
+  const out=[]; const login = (profile&&profile.login) || "github_user";
+  const add=(f,v,m)=>{ if(v!==undefined && v!==null && v!=="") out.push(obs(f,v,"github",login,m)); };
+  if(profile){
+    add("full_name", profile.name, "github_api:user.name");
+    add("headline", profile.bio, "github_api:user.bio");
+    add("github_url", profile.html_url || ("https://github.com/"+login), "github_api:user.html_url");
+    if(profile.company) add("current_company", String(profile.company).replace(/^@/,"").trim(), "github_api:user.company");
+  }
+  const langs = new Set();
+  (repos||[]).forEach(r=>{ if(!r || r.fork) return; if(r.language) langs.add(r.language); if(r.name) add("project", r.name, "github_api:repos[].name"); });
+  langs.forEach(l=> add("skill", l, "github_api:repos[].language"));
+  return out;
+}
+function readResume(text){
+  const out=[]; if(!text || !text.trim()) return out;
+  const recordId = "resume_1";
+  const lower = text.toLowerCase();
+  const seen = new Set();
+  Object.keys(SKILL_ALIASES).forEach(alias=>{
+    const re = new RegExp("(^|[^a-z0-9])"+alias.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+"($|[^a-z0-9])","i");
+    if(re.test(lower)){
+      const canon = SKILL_ALIASES[alias];
+      if(!seen.has(canon)){ seen.add(canon); out.push(obs("skill", alias, "resume", recordId, "resume_keyword_match")); }
+    }
+  });
+  const emailMatch = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  if(emailMatch) out.push(obs("email", emailMatch[0], "resume", recordId, "resume_regex:email"));
+  const phoneMatch = text.match(/(\+?\d[\d\s\-]{8,14}\d)/);
+  if(phoneMatch) out.push(obs("phone", phoneMatch[0], "resume", recordId, "resume_regex:phone"));
+  // naive project line detection: lines under a "Projects" heading, comma/bullet separated short titles
+  const projMatch = text.match(/projects?\s*:?\s*\n([\s\S]{0,400})/i);
+  if(projMatch){
+    projMatch[1].split(/\n|,|•|-/).map(s=>s.trim()).filter(s=>s.length>2 && s.length<60).slice(0,8)
+      .forEach(p=> out.push(obs("project", p, "resume", recordId, "resume_heuristic:projects_block")));
+  }
+  return out;
+}
+
+// ---------- Source priority / merge policy (policies/) ----------
+const IDENTITY_PRIORITY = ["csv","ats","resume","github"];
+const EVIDENCE_PRIORITY = ["github","resume","csv","ats"];
+const EVIDENCE_FIELDS = new Set(["skill","project"]);
+function priorityRank(source, field){
+  const order = EVIDENCE_FIELDS.has(field) ? EVIDENCE_PRIORITY : IDENTITY_PRIORITY;
+  const idx = order.indexOf(source);
+  return idx === -1 ? order.length : idx;
+}
+function resolveField(field, observations){
+  if(!observations.length) return {value:null, method:"no_value_found", sources:[], winningSource:"none"};
+  const sourcesInvolved = [...new Set(observations.map(o=>o.source))].sort();
+  const counts = {};
+  observations.forEach(o=>{ const k = JSON.stringify(obsValue(o)); counts[k]=(counts[k]||0)+1; });
+  let topKey=null, topCount=0;
+  Object.entries(counts).forEach(([k,c])=>{ if(c>topCount){topCount=c; topKey=k;} });
+  if(topCount>=2){
+    const winner = observations.find(o=>JSON.stringify(obsValue(o))===topKey);
+    return {value: obsValue(winner), method:"majority_agreement", sources:sourcesInvolved, winningSource:winner.source};
+  }
+  if(sourcesInvolved.length===1) return {value:obsValue(observations[0]), method:"single_source_only", sources:sourcesInvolved, winningSource:observations[0].source};
+  let best = observations[0];
+  observations.forEach(o=>{ if(priorityRank(o.source,field) < priorityRank(best.source,field)) best=o; });
+  return {value:obsValue(best), method:"source_priority_tiebreak", sources:sourcesInvolved, winningSource:best.source};
+}
+const CONFIDENCE_BY_METHOD = {majority_agreement:0.9, single_source_only:0.5, source_priority_tiebreak:0.3, no_value_found:0.0};
+const REASON_BY_METHOD = {majority_agreement:"2+ sources agree", single_source_only:"only one source provided a value",
+  source_priority_tiebreak:"sources disagreed, resolved via priority order", no_value_found:"no source provided a value"};
+
+// ---------- Evidence Store (models/) + builder (services/) ----------
+const SCALAR_FIELDS = new Set(["full_name","email","phone","current_company","title","headline","github_url"]);
+function buildEvidenceStores(observations){
+  const recordToKey = {};
+  observations.forEach(o=>{ if(o.field==="email" && o.normalized_value){ recordToKey[o.source+"|"+o.source_record_id] = normKey(o.normalized_value); } });
+  const nameToEmailKey = {};
+  observations.forEach(o=>{
+    if(o.field==="full_name" && obsValue(o)){
+      const rk = o.source+"|"+o.source_record_id;
+      if(recordToKey[rk]) nameToEmailKey[normKey(obsValue(o))] = recordToKey[rk];
+    }
+  });
+  const nameFallback = {};
+  const groups = {};
+  observations.forEach(o=>{
+    const rk = o.source+"|"+o.source_record_id;
+    let key;
+    if(recordToKey[rk]) key = recordToKey[rk];
+    else if(o.field==="full_name" && obsValue(o) && nameToEmailKey[normKey(obsValue(o))]) key = nameToEmailKey[normKey(obsValue(o))];
+    else if(o.field==="full_name" && obsValue(o)){ const nk=normKey(obsValue(o)); key = nameFallback[nk] || (nameFallback[nk]="name:"+nk); }
+    else key = "unmatched:"+rk;
+    (groups[key]=groups[key]||[]).push(o);
+  });
+  const recordResolved = {};
+  observations.forEach(o=>{
+    if(o.field==="full_name" && obsValue(o)){
+      const rk=o.source+"|"+o.source_record_id, nk=normKey(obsValue(o));
+      if(recordToKey[rk]) recordResolved[rk]=recordToKey[rk];
+      else if(nameToEmailKey[nk]) recordResolved[rk]=nameToEmailKey[nk];
+      else if(nameFallback[nk]) recordResolved[rk]=nameFallback[nk];
+    }
+  });
+  const finalGroups = {};
+  Object.entries(groups).forEach(([key, list])=>{
+    let target = key;
+    if(key.startsWith("unmatched:")){ const rk = list[0].source+"|"+list[0].source_record_id; target = recordResolved[rk] || key; }
+    (finalGroups[target]=finalGroups[target]||[]).push(...list);
+  });
+
+  // Single-candidate fallback: this frontend is built for uploading evidence
+  // about ONE candidate at a time (manual upload of one CSV row + one ATS
+  // record + one GitHub profile + one resume). If a source has no name/email
+  // to bridge with (e.g. a GitHub profile with no "name" field set, just a
+  // username), it would otherwise become a false "second candidate" orphan.
+  // When there is exactly ONE anchored (named/emailed) group and the rest are
+  // unmatched orphans, it's safe to fold them in -- this is NOT done in the
+  // Python batch pipeline (where a CSV can hold many unrelated candidates and
+  // this assumption would be wrong), only here, where ambiguity is low.
+  const anchoredKeys = Object.keys(finalGroups).filter(k => !k.startsWith("unmatched:"));
+  if(anchoredKeys.length === 1){
+    const onlyAnchor = anchoredKeys[0];
+    Object.keys(finalGroups).forEach(k=>{
+      if(k.startsWith("unmatched:")){
+        finalGroups[onlyAnchor].push(...finalGroups[k]);
+        delete finalGroups[k];
+      }
+    });
+  }
+
+  return Object.entries(finalGroups).map(([key, list])=>{
+    const store = { candidateKey:key, scalar:{}, skills:{}, projects:{}, experience:[], education:[] };
+    list.forEach(o=>{
+      if(SCALAR_FIELDS.has(o.field)) (store.scalar[o.field]=store.scalar[o.field]||[]).push(o);
+      else if(o.field==="skill" && obsValue(o)) (store.skills[obsValue(o)]=store.skills[obsValue(o)]||[]).push(o);
+      else if(o.field==="project" && obsValue(o)) (store.projects[obsValue(o)]=store.projects[obsValue(o)]||[]).push(o);
+      else if(o.field==="experience") store.experience.push(o);
+      else if(o.field==="education") store.education.push(o);
+    });
+    return store;
+  });
+}
+
+// ---------- Resolver (services/resolver.py equivalent) ----------
+function aggregateOverall(confList){ const pop = confList.filter(c=>c>0); return pop.length ? pop.reduce((a,b)=>a+b,0)/pop.length : 0; }
+function makeCandidateId(email, name, githubLogin){
+  let key;
+  if(email) key = "email:"+email.trim().toLowerCase();
+  else if(name && githubLogin) key = "name_github:"+name.trim().toLowerCase()+":"+githubLogin.trim().toLowerCase();
+  else if(name) key = "name:"+name.trim().toLowerCase();
+  else if(githubLogin) key = "github:"+githubLogin.trim().toLowerCase();
+  else key = "unknown_candidate";
+  // simple deterministic hash (not crypto, fine for a client-side id)
+  let h = 0; for(let i=0;i<key.length;i++){ h = (Math.imul(31,h) + key.charCodeAt(i))|0; }
+  return "cand_" + (h>>>0).toString(16);
+}
+function resolveScalar(field, store){
+  const r = resolveField(field, store.scalar[field]||[]);
+  return { value:r.value, prov:{field, sources:r.sources, winning_source:r.winningSource, method:r.method},
+           conf:{field, score:CONFIDENCE_BY_METHOD[r.method]||0, reason:REASON_BY_METHOD[r.method]||""} };
+}
+function resolveOne(store){
+  const name = resolveScalar("full_name", store);
+  const email = resolveScalar("email", store);
+  const phone = resolveScalar("phone", store);
+  const company = resolveScalar("current_company", store);
+  const title = resolveScalar("title", store);
+  const headline = resolveScalar("headline", store);
+  const githubUrl = resolveScalar("github_url", store);
+
+  const githubLogin = (typeof githubUrl.value === "string" && githubUrl.value) ? githubUrl.value.replace(/\/$/,"").split("/").pop() : null;
+  const candidateId = makeCandidateId(email.value, name.value, githubLogin);
+
+  const skills = Object.keys(store.skills).sort().map(n=>{
+    const srcs = [...new Set(store.skills[n].map(o=>o.source))].sort();
+    const method = srcs.length>=2 ? "majority_agreement" : "single_source_only";
+    return { name:n, confidence: CONFIDENCE_BY_METHOD[method], sources: srcs };
+  });
+  const projects = Object.keys(store.projects).sort().map(n=>{
+    const srcs = [...new Set(store.projects[n].map(o=>o.source))].sort();
+    const method = srcs.length>=2 ? "majority_agreement" : "single_source_only";
+    return { name:n, confidence: CONFIDENCE_BY_METHOD[method], sources: srcs };
+  });
+
+  const seenExp = new Set(); const experience=[];
+  store.experience.forEach(o=>{ const v=obsValue(o); if(!v) return; const fp=v.company+"|"+v.title+"|"+v.start; if(!seenExp.has(fp)){ seenExp.add(fp); experience.push(v); } });
+  const seenEdu = new Set(); const education=[];
+  store.education.forEach(o=>{ const v=obsValue(o); if(!v) return; const fp=v.institution+"|"+v.degree; if(!seenEdu.has(fp)){ seenEdu.add(fp); education.push(v); } });
+
+  const provenance = [name.prov,email.prov,phone.prov,company.prov,title.prov,headline.prov,githubUrl.prov].filter(p=>p.method!=="no_value_found");
+  skills.forEach(s=> provenance.push({field:"skill:"+s.name, sources:s.sources, winning_source:s.sources[0], method:"union_across_sources"}));
+  projects.forEach(p=> provenance.push({field:"project:"+p.name, sources:p.sources, winning_source:p.sources[0], method:"union_across_sources"}));
+
+  const confidences = [name,email,phone,company,title,headline,githubUrl].map(x=>x.conf.score)
+    .concat(skills.map(s=>s.confidence));
+  const overall = aggregateOverall(confidences);
+
+  // ---- INNOVATION: timeline-conflict analyzer (scenario #10) ----
+  const timelineConflicts = detectTimelineConflicts(experience);
+
+  return {
+    candidate_id: candidateId, full_name: name.value,
+    emails: email.value ? [email.value] : [], phones: phone.value ? [phone.value] : [],
+    current_company: company.value || null,
+    title: title.value || null,
+    location: {city:null,region:null,country:null},
+    links: {linkedin:null, github: githubUrl.value || null, portfolio:null, other:[]},
+    headline: headline.value || title.value || null,
+    years_experience: null,
+    skills, projects, experience, education, provenance,
+    overall_confidence: overall,
+    timeline_conflicts: timelineConflicts,
+    _store: store
+  };
+}
+
+// ---------- INNOVATION: Timeline Consistency Analyzer ----------
+// Flags overlapping employment windows across DIFFERENT companies -- evidence
+// the candidate's stated timeline doesn't add up (can't work two full-time
+// jobs with overlapping date ranges). Ongoing roles (end=null) are treated as
+// open-ended through "today" for overlap purposes.
+function detectTimelineConflicts(experience){
+  const TODAY = "9999-99"; // sentinel sorts after any real YYYY-MM
+  const withRange = experience.filter(e=>e.start).map(e=>({...e, _end: e.end || TODAY}));
+  const conflicts = [];
+  for(let i=0;i<withRange.length;i++){
+    for(let j=i+1;j<withRange.length;j++){
+      const a=withRange[i], b=withRange[j];
+      if((a.company||"").toLowerCase() === (b.company||"").toLowerCase()) continue; // same employer, not a conflict
+      const overlap = a.start <= b._end && b.start <= a._end;
+      if(overlap){
+        conflicts.push({
+          a: `${a.company||"?"} (${a.title||"?"}) ${a.start} → ${a.end||"present"}`,
+          b: `${b.company||"?"} (${b.title||"?"}) ${b.start} → ${b.end||"present"}`,
+          reason: "overlapping employment windows at different companies"
+        });
+      }
+    }
+  }
+  return conflicts;
+}
+
+// ---------- Verification Summary (analyzers/) ----------
+function summarize(profile){
+  const store = profile._store;
+  const verifiedSkills=[], singleSkills=[];
+  Object.keys(store.skills).sort().forEach(n=>{
+    const srcs=[...new Set(store.skills[n].map(o=>o.source))].sort();
+    (srcs.length>=2? verifiedSkills: singleSkills).push({name:n, sources:srcs});
+  });
+  const verifiedProjects=[], singleProjects=[];
+  Object.keys(store.projects).sort().forEach(n=>{
+    const srcs=[...new Set(store.projects[n].map(o=>o.source))].sort();
+    (srcs.length>=2? verifiedProjects: singleProjects).push({name:n, sources:srcs});
+  });
+  const githubOnly = singleSkills.filter(s=>s.sources.length===1 && s.sources[0]==="github").map(s=>s.name);
+  const totalSkills = Object.keys(store.skills).length;
+  const verificationRate = totalSkills ? +(verifiedSkills.length/totalSkills).toFixed(2) : null;
+  const conflicts = profile.provenance.filter(p=>p.method==="source_priority_tiebreak");
+  return {
+    candidate_id: profile.candidate_id, verified_skills:verifiedSkills, single_source_skills:singleSkills,
+    additional_skills_from_github_only: githubOnly, verified_projects:verifiedProjects, single_source_projects:singleProjects,
+    skill_verification_rate: verificationRate, unresolved_conflicts: conflicts,
+    timeline_conflicts: profile.timeline_conflicts,
+    overall_confidence: +profile.overall_confidence.toFixed(2)
+  };
+}
+
+// ---------- Projector (services/projector.py equivalent) ----------
+function getPath(record, path){
+  if(!path) return null;
+  if(path.includes("[].")){
+    const [listField, sub] = path.split("[].");
+    const items = record[listField];
+    if(!Array.isArray(items)) return null;
+    return items.map(it=> it && typeof it==="object" ? it[sub] : null).filter(v=>v!==undefined);
+  }
+  let m = path.match(/^(\w+)\[(\d+)\]$/);
+  if(m){ const items = record[m[1]]; const idx=+m[2]; return Array.isArray(items) && idx<items.length ? items[idx] : null; }
+  if(path.includes(".")){
+    let cur = record;
+    for(const part of path.split(".")){ if(!cur || typeof cur!=="object" || !(part in cur)) return null; cur = cur[part]; }
+    return cur;
+  }
+  return record[path] !== undefined ? record[path] : null;
+}
+function applyProjNormalize(value, normalize){
+  if(!normalize || value===null || value===undefined) return value;
+  if(normalize==="E164") return typeof value==="string" ? normalizePhone(value) : value;
+  if(normalize==="canonical"){
+    if(Array.isArray(value)) return value.map(v=> typeof v==="string"? canonicalizeSkill(v): v);
+    return typeof value==="string" ? canonicalizeSkill(value) : value;
+  }
+  return value;
+}
+function toRecordDict(profile){
+  return {
+    candidate_id: profile.candidate_id, full_name: profile.full_name, emails: profile.emails, phones: profile.phones,
+    current_company: profile.current_company || null,
+    title: profile.title || null,
+    location: profile.location, links: profile.links, headline: profile.headline, years_experience: profile.years_experience,
+    skills: profile.skills, experience: profile.experience, education: profile.education,
+    provenance: profile.provenance, overall_confidence: +profile.overall_confidence.toFixed(2)
+  };
+}
+function project(profile, config){
+  const record = toRecordDict(profile);
+  const out = {};
+  for(const spec of config.fields){
+    const sourcePath = spec.from || spec.path;
+    let value = getPath(record, sourcePath);
+    value = applyProjNormalize(value, spec.normalize);
+    const missing = value===null || value===undefined || (Array.isArray(value)&&!value.length) || (typeof value==="object" && value!==null && !Array.isArray(value) && Object.values(value).every(v=>v===null||v===undefined));
+    if(missing){
+      if(spec.required && config.on_missing==="error") throw new Error(`required field '${spec.path}' is missing`);
+      if(config.on_missing==="error") throw new Error(`required field '${spec.path}' is missing and on_missing=error`);
+      if(config.on_missing==="omit") continue;
+      out[spec.path]=null; continue;
+    }
+    out[spec.path]=value;
+  }
+  if(config.include_provenance !== false) out.provenance = record.provenance;
+  if(config.include_confidence !== false) out.overall_confidence = record.overall_confidence;
+  return out;
+}
+const DEFAULT_CONFIG = {
+  fields: [
+    {path:"candidate_id", type:"string", required:true},
+    {path:"full_name", type:"string"},
+    {path:"emails", type:"string[]"},
+    {path:"phones", type:"string[]", normalize:"E164"},
+    {path:"location", type:"object"},
+    {path:"links", type:"object"},
+    {path:"headline", type:"string"},
+    {path:"years_experience", type:"number"},
+    {path:"skills", type:"object[]"},
+    {path:"experience", type:"object[]"},
+    {path:"education", type:"object[]"}
+  ],
+  include_confidence:true, include_provenance:true, on_missing:"null"
+};
+
+// ---------- Wire up UI ----------
+let lastProfiles = [];
+
+document.getElementById("gh-mode-fixture").onclick = ()=>{
+  document.getElementById("gh-mode-fixture").classList.add("active");
+  document.getElementById("gh-mode-live").classList.remove("active");
+  document.getElementById("gh-fixture-input").style.display="block";
+  document.getElementById("gh-live-input").style.display="none";
+};
+document.getElementById("gh-mode-live").onclick = ()=>{
+  document.getElementById("gh-mode-live").classList.add("active");
+  document.getElementById("gh-mode-fixture").classList.remove("active");
+  document.getElementById("gh-live-input").style.display="block";
+  document.getElementById("gh-fixture-input").style.display="none";
+};
+
+// ---------- Resume mode toggle ----------
+document.getElementById("resume-mode-text").onclick = () => {
+  document.getElementById("resume-mode-text").classList.add("active");
+  document.getElementById("resume-mode-pdf").classList.remove("active");
+  document.getElementById("resume-text-input").style.display = "block";
+  document.getElementById("resume-pdf-input").style.display = "none";
+};
+document.getElementById("resume-mode-pdf").onclick = () => {
+  document.getElementById("resume-mode-pdf").classList.add("active");
+  document.getElementById("resume-mode-text").classList.remove("active");
+  document.getElementById("resume-pdf-input").style.display = "block";
+  document.getElementById("resume-text-input").style.display = "none";
+};
+
+// ---------- PDF text extraction via PDF.js ----------
+async function extractTextFromPDF(file) {
+  if (typeof pdfjsLib === "undefined") throw new Error("PDF.js not loaded");
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const pages = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    const pageText = content.items.map(item => item.str).join(" ");
+    pages.push(pageText);
+  }
+  return pages.join("\n");
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn=>{
+  btn.onclick = ()=>{
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    ["profiles","provenance","config"].forEach(t=>{
+      document.getElementById("tab-"+t).style.display = (t===btn.dataset.tab) ? "block":"none";
+    });
+  };
+});
+
+function readFileAsText(input){
+  return new Promise((resolve)=>{
+    if(!input.files || !input.files[0]){ resolve(null); return; }
+    const reader = new FileReader();
+    reader.onload = ()=> resolve(reader.result);
+    reader.onerror = ()=> resolve(null);
+    reader.readAsText(input.files[0]);
+  });
+}
+
+document.getElementById("runBtn").onclick = async ()=>{
+  const btn = document.getElementById("runBtn");
+  btn.disabled = true; btn.textContent = "Running…";
+  try{
+    let observations = [];
+
+    const csvText = await readFileAsText(document.getElementById("file-csv"));
+    document.getElementById("dot-csv").classList.toggle("on", !!csvText);
+    if(csvText) observations.push(...readCSV(csvText));
+
+    const atsText = await readFileAsText(document.getElementById("file-ats"));
+    document.getElementById("dot-ats").classList.toggle("on", !!atsText);
+    if(atsText){ try{ observations.push(...readATS(JSON.parse(atsText))); }catch(e){ console.warn("ATS JSON parse failed", e); } }
+
+    const liveMode = document.getElementById("gh-mode-live").classList.contains("active");
+    let ghOk = false;
+    if(liveMode){
+      const username = document.getElementById("github-username").value.trim();
+      if(username){
+        try{
+          const [pRes, rRes] = await Promise.all([
+            fetch(`https://api.github.com/users/${username}`),
+            fetch(`https://api.github.com/users/${username}/repos?per_page=100`)
+          ]);
+          if(pRes.ok){
+            const profile = await pRes.json();
+            const repos = rRes.ok ? await rRes.json() : [];
+            observations.push(...readGitHubFromShape(profile, repos));
+            ghOk = true;
+          }
+        }catch(e){ console.warn("Live GitHub fetch failed", e); }
+      }
+    } else {
+      const ghText = await readFileAsText(document.getElementById("file-github"));
+      if(ghText){ try{ const d = JSON.parse(ghText); observations.push(...readGitHubFromShape(d.profile||d, d.repos||[])); ghOk = true; }catch(e){ console.warn("GitHub fixture parse failed", e); } }
+    }
+    document.getElementById("dot-github").classList.toggle("on", ghOk);
+
+    // ---- Resume (text paste or PDF) ----
+    let resumeText = "";
+    const pdfMode = document.getElementById("resume-mode-pdf").classList.contains("active");
+    if(pdfMode){
+      const pdfInput = document.getElementById("file-resume-pdf");
+      if(pdfInput.files && pdfInput.files[0]){
+        try{
+          resumeText = await extractTextFromPDF(pdfInput.files[0]);
+          document.getElementById("resume-pdf-status").textContent = `✓ Extracted ${resumeText.length} characters from PDF`;
+        } catch(e){
+          console.warn("PDF extraction failed", e);
+          document.getElementById("resume-pdf-status").textContent = "⚠ PDF extraction failed: " + e.message;
+        }
+      }
+    } else {
+      resumeText = document.getElementById("resume-text").value;
+    }
+    document.getElementById("dot-resume").classList.toggle("on", !!resumeText.trim());
+    if(resumeText.trim()) observations.push(...readResume(resumeText));
+
+    observations = observations.map(applyNormalizer);
+    const stores = buildEvidenceStores(observations);
+    const profiles = stores.map(resolveOne);
+    lastProfiles = profiles;
+
+    renderProfiles(profiles);
+    renderProvenance(profiles);
+    document.getElementById("configBox").value = JSON.stringify(DEFAULT_CONFIG, null, 2);
+    runConfigProjection();
+
+  } finally {
+    btn.disabled = false; btn.textContent = "Run verification";
+  }
+};
+
+function stampClass(method){
+  if(method==="majority_agreement") return "verified";
+  if(method==="single_source_only") return "single";
+  if(method==="source_priority_tiebreak") return "conflict";
+  return "none";
+}
+function stampLabel(method){
+  if(method==="majority_agreement") return "Verified";
+  if(method==="single_source_only") return "Single source";
+  if(method==="source_priority_tiebreak") return "Conflict";
+  return "—";
+}
+
+function renderProfiles(profiles){
+  document.getElementById("emptyState").style.display = profiles.length ? "none":"block";
+  const container = document.getElementById("profilesContainer");
+  if(!profiles.length){ container.innerHTML=""; return; }
+
+  container.innerHTML = profiles.map(p=>{
+    const report = summarize(p);
+    const scalarRows = ["full_name","email","phone","current_company","title","headline","github_url"]
+      .map(f=>{
+        const prov = p.provenance.find(pr=>pr.field===f);
+        if(!prov) return "";
+        let val;
+        if(f==="full_name") val = p.full_name;
+        else if(f==="email") val = p.emails[0] || null;
+        else if(f==="phone") val = p.phones[0] || null;
+        else if(f==="current_company") val = p.current_company || null;
+        else if(f==="title") val = p.title || null;
+        else if(f==="headline") val = p.headline || null;
+        else if(f==="github_url") val = p.links.github || null;
+        else val = null;
+        return `<div class="field-row">
+          <div class="fname">${f.replace(/_/g," ")}</div>
+          <div class="fval mono">${val !== null && val !== undefined ? val : "<i style='color:var(--ink-soft)'>null</i>"}</div>
+          <div class="stamp ${stampClass(prov.method)}">${stampLabel(prov.method)}</div>
+        </div>`;
+      }).join("");
+
+    const skillPills = p.skills.map(s=>{
+      const cls = s.sources.length>=2 ? "verified":"single";
+      return `<span class="skill-pill ${cls}">${s.name} <span style="opacity:.6">(${s.sources.join(", ")})</span></span>`;
+    }).join("") || `<span class="footnote">No skills found.</span>`;
+
+    const projectPills = p.projects.map(pr=>{
+      const cls = pr.sources.length>=2 ? "verified":"single";
+      return `<span class="skill-pill ${cls}">${pr.name} <span style="opacity:.6">(${pr.sources.join(", ")})</span></span>`;
+    }).join("") || `<span class="footnote">No projects found.</span>`;
+
+    const conflictBanners = report.unresolved_conflicts.map(c =>
+  `<div class="conflict-banner"><b>${c.field}</b> — sources disagreed (${c.sources.join(", ")}), resolved via priority to <b>${c.winning_source}</b>.</div>`
+).join("");
+
+const timelineBanners = (p.timeline_conflicts||[]).map(t =>
+  `<div class="conflict-banner"><b>Timeline conflict</b> — ${t.a} overlaps ${t.b}.</div>`
+).join("");
+
+    const pct = Math.round(p.overall_confidence*100);
+
+    return `<div class="candidate-card">
+      <div class="cc-header">
+        <div>
+          <h3>${p.full_name || "Unnamed candidate"}</h3>
+          <div class="cid">${p.candidate_id}</div>
+        </div>
+        <div class="seal">TRUST <span class="pct">${pct}%</span></div>
+      </div>
+      ${scalarRows}
+      ${conflictBanners}${timelineBanners}
+      <div class="section-title">Skills (${report.skill_verification_rate!==null? Math.round(report.skill_verification_rate*100)+"% verified":"n/a"})</div>
+      <div class="skill-pill-row">${skillPills}</div>
+      <div class="section-title">Projects</div>
+      <div class="skill-pill-row">${projectPills}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderProvenance(profiles){
+  const el = document.getElementById("provenanceContainer");
+  if(!profiles.length){ el.innerHTML = `<div class="empty-state">No profile resolved yet.</div>`; return; }
+  el.innerHTML = profiles.map(p=>{
+    const rows = p.provenance.map(pr=>`<tr>
+  <td>${pr.field}</td><td>${pr.winning_source}</td><td>${pr.sources.join(", ")}</td><td>${pr.method}</td>
+</tr>`).join("");
+    return `<div class="section-title" style="padding-left:0">${p.full_name || p.candidate_id}</div>
+    <table class="prov-table">
+      <thead><tr><th>Field</th><th>Winning source</th><th>All sources seen</th><th>Method</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  }).join("<div style='height:24px'></div>");
+}
+
+function runConfigProjection(){
+  const out = document.getElementById("configOutput");
+  if(!lastProfiles.length){ out.textContent = "Run verification first."; return; }
+  let config;
+  try{ config = JSON.parse(document.getElementById("configBox").value); }
+  catch(e){ out.textContent = "Invalid config JSON: "+e.message; return; }
+  try{
+    const results = lastProfiles.map(p=>project(p, config));
+    out.textContent = JSON.stringify(results, null, 2);
+  }catch(e){
+    out.textContent = "Projection error: "+e.message;
+  }
+}
+document.getElementById("applyConfigBtn").onclick = runConfigProjection;
+</script>
+</body>
+</html>

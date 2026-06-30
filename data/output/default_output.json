@@ -1,0 +1,240 @@
+[
+  {
+    "candidate_id": "cand_25c4526ebd7f3aa0",
+    "full_name": "Asha Verma",
+    "emails": [
+      "asha.verma@example.com"
+    ],
+    "phones": [
+      "+919876543210"
+    ],
+    "location": {
+      "city": null,
+      "region": null,
+      "country": null
+    },
+    "links": {
+      "linkedin": null,
+      "github": "https://github.com/asha-verma-dev",
+      "portfolio": null,
+      "other": []
+    },
+    "headline": "Backend engineer. Distributed systems and event-driven architectures.",
+    "years_experience": null,
+    "skills": [
+      {
+        "name": "Go",
+        "confidence": 0.5,
+        "sources": [
+          "github"
+        ]
+      },
+      {
+        "name": "Kafka",
+        "confidence": 0.5,
+        "sources": [
+          "ats"
+        ]
+      },
+      {
+        "name": "Python",
+        "confidence": 0.9,
+        "sources": [
+          "ats",
+          "github"
+        ]
+      },
+      {
+        "name": "SQL",
+        "confidence": 0.5,
+        "sources": [
+          "ats"
+        ]
+      }
+    ],
+    "experience": [
+      {
+        "company": "Globex Corp",
+        "title": "Backend Engineer II",
+        "start": "2023-06",
+        "end": null,
+        "summary": null
+      },
+      {
+        "company": "Initech",
+        "title": "Software Engineer",
+        "start": "2021-07",
+        "end": "2023-05",
+        "summary": null
+      }
+    ],
+    "education": [
+      {
+        "institution": "NIT Trichy",
+        "degree": "B.Tech",
+        "field": "Computer Science",
+        "end_year": 2021
+      }
+    ],
+    "provenance": [
+      {
+        "field": "full_name",
+        "source": "csv",
+        "all_sources": [
+          "ats",
+          "csv",
+          "github"
+        ],
+        "method": "majority_agreement"
+      },
+      {
+        "field": "email",
+        "source": "csv",
+        "all_sources": [
+          "ats",
+          "csv"
+        ],
+        "method": "majority_agreement"
+      },
+      {
+        "field": "phone",
+        "source": "csv",
+        "all_sources": [
+          "ats",
+          "csv"
+        ],
+        "method": "majority_agreement"
+      },
+      {
+        "field": "current_company",
+        "source": "csv",
+        "all_sources": [
+          "ats",
+          "csv",
+          "github"
+        ],
+        "method": "source_priority_tiebreak"
+      },
+      {
+        "field": "title",
+        "source": "csv",
+        "all_sources": [
+          "ats",
+          "csv"
+        ],
+        "method": "source_priority_tiebreak"
+      },
+      {
+        "field": "headline",
+        "source": "github",
+        "all_sources": [
+          "github"
+        ],
+        "method": "single_source_only"
+      },
+      {
+        "field": "github_url",
+        "source": "github",
+        "all_sources": [
+          "github"
+        ],
+        "method": "single_source_only"
+      },
+      {
+        "field": "skill:Go",
+        "source": "github",
+        "all_sources": [
+          "github"
+        ],
+        "method": "union_across_sources"
+      },
+      {
+        "field": "skill:Kafka",
+        "source": "ats",
+        "all_sources": [
+          "ats"
+        ],
+        "method": "union_across_sources"
+      },
+      {
+        "field": "skill:Python",
+        "source": "ats",
+        "all_sources": [
+          "ats",
+          "github"
+        ],
+        "method": "union_across_sources"
+      },
+      {
+        "field": "skill:SQL",
+        "source": "ats",
+        "all_sources": [
+          "ats"
+        ],
+        "method": "union_across_sources"
+      }
+    ],
+    "overall_confidence": 0.61
+  },
+  {
+    "candidate_id": "cand_453df3fd52b19786",
+    "full_name": "Rohan Singh",
+    "emails": [
+      "rohan.singh@example.com"
+    ],
+    "phones": [
+      "+919123456780"
+    ],
+    "location": {
+      "city": null,
+      "region": null,
+      "country": null
+    },
+    "links": {
+      "linkedin": null,
+      "github": null,
+      "portfolio": null,
+      "other": []
+    },
+    "headline": "Data Analyst",
+    "years_experience": null,
+    "skills": null,
+    "experience": null,
+    "education": null,
+    "provenance": [
+      {
+        "field": "full_name",
+        "source": "csv",
+        "all_sources": [
+          "csv"
+        ],
+        "method": "single_source_only"
+      },
+      {
+        "field": "email",
+        "source": "csv",
+        "all_sources": [
+          "csv"
+        ],
+        "method": "single_source_only"
+      },
+      {
+        "field": "phone",
+        "source": "csv",
+        "all_sources": [
+          "csv"
+        ],
+        "method": "single_source_only"
+      },
+      {
+        "field": "title",
+        "source": "csv",
+        "all_sources": [
+          "csv"
+        ],
+        "method": "single_source_only"
+      }
+    ],
+    "overall_confidence": 0.5
+  }
+]

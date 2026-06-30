@@ -1,0 +1,5 @@
+# This project intentionally uses only the Python standard library
+# (no phonenumbers, no jsonschema, no requests) so it installs and runs
+# with zero network access -- see README "Design Notes" for why.
+#
+# Requires Python 3.9+

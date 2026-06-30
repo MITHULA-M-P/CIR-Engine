@@ -1,0 +1,20 @@
+[
+  {
+    "full_name": "Asha Verma",
+    "primary_email": "asha.verma@example.com",
+    "phone": "+919876543210",
+    "skills": [
+      "Go",
+      "Kafka",
+      "Python",
+      "SQL"
+    ],
+    "overall_confidence": 0.61
+  },
+  {
+    "full_name": "Rohan Singh",
+    "primary_email": "rohan.singh@example.com",
+    "phone": "+919123456780",
+    "overall_confidence": 0.5
+  }
+]
